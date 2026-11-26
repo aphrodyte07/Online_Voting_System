@@ -1,0 +1,125 @@
+<%- include('partials/header', { title: 'Live Election Results - Online Voting System' }) %>
+
+<div class="results-container">
+    <div class="results-header">
+        <div>
+            <h1>Election Results & Statistics</h1>
+            <p>Real-time vote counts and breakdown across all parties</p>
+        </div>
+        <div class="total-badge">
+            <span class="total-label">Total Votes Cast</span>
+            <span class="total-count" id="totalVotesDisplay"><%= totalVotes %></span>
+        </div>
+    </div>
+
+    <!-- Visual Chart & Breakdown Section -->
+    <div class="results-layout">
+        <div class="chart-card">
+            <h3>Vote Distribution</h3>
+            <div class="chart-wrapper">
+                <canvas id="resultsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="breakdown-card">
+            <h3>Party Standings</h3>
+            <div class="party-results-list" id="partyResultsList">
+                <% results.forEach(party => { %>
+                    <div class="result-item" id="result-item-<%= party.code %>">
+                        <div class="result-info">
+                            <span class="result-party-badge" style="background-color: <%= party.color %>;">
+                                Party <%= party.code %>
+                            </span>
+                            <span class="result-party-name"><%= party.name %></span>
+                            <span class="result-party-votes" id="votes-<%= party.code %>"><strong><%= party.votes %></strong> votes (<%= party.percentage %>%)</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="bar-<%= party.code %>" style="width: <%= party.percentage %>%; background-color: <%= party.color %>;"></div>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+
+            <div class="refresh-box">
+                <button id="refreshBtn" class="btn btn-outline btn-sm">🔄 Refresh Live Data</button>
+                <span class="refresh-indicator" id="lastUpdated">Updated just now</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const initialParties = <%- JSON.stringify(results) %>;
+    
+    const chartData = {
+        labels: initialParties.map(p => p.name),
+        datasets: [{
+            label: 'Votes',
+            data: initialParties.map(p => p.votes),
+            backgroundColor: initialParties.map(p => p.color),
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            hoverOffset: 6
+        }]
+    };
+
+    const ctx = document.getElementById('resultsChart').getContext('2d');
+    const resultsChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: chartData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: { family: 'Inter', size: 14 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const val = context.raw || 0;
+                            return ` ${context.label}: ${val} votes`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+
+    // Dynamic live updater
+    async function updateResults() {
+        try {
+            const res = await fetch('/api/results');
+            const data = await res.json();
+            
+            document.getElementById('totalVotesDisplay').innerText = data.totalVotes;
+            
+            // Update chart
+            resultsChart.data.labels = data.parties.map(p => p.name);
+            resultsChart.data.datasets[0].data = data.parties.map(p => p.votes);
+            resultsChart.data.datasets[0].backgroundColor = data.parties.map(p => p.color);
+            resultsChart.update();
+
+            // Update breakdown list
+            data.parties.forEach(p => {
+                const votesEl = document.getElementById(`votes-${p.code}`);
+                const barEl = document.getElementById(`bar-${p.code}`);
+                if (votesEl) votesEl.innerHTML = `<strong>${p.votes}</strong> votes (${p.percentage}%)`;
+                if (barEl) barEl.style.width = `${p.percentage}%`;
+            });
+
+            document.getElementById('lastUpdated').innerText = 'Updated at ' + new Date().toLocaleTimeString();
+        } catch (err) {
+            console.error('Failed to update results:', err);
+        }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', updateResults);
+    setInterval(updateResults, 8000); // Poll every 8 seconds
+</script>
+
+<%- include('partials/footer') %>

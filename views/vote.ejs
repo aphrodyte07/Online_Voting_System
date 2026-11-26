@@ -1,0 +1,68 @@
+<%- include('partials/header', { title: 'Official Ballot - Online Voting System' }) %>
+
+<div class="ballot-container">
+    <div class="ballot-header">
+        <h1>Official Voting Ballot</h1>
+        <p>Please review each party platform and select one choice. Each citizen can vote exactly once.</p>
+    </div>
+
+    <% if (user.hasVoted) { %>
+        <div class="voted-banner">
+            <div class="voted-icon">✅</div>
+            <div class="voted-text">
+                <h3>Your Vote Has Been Recorded!</h3>
+                <p>You have cast your vote for <strong>Party <%= user.votedParty %></strong>. Thank you for exercising your right to vote.</p>
+                <div class="voted-actions">
+                    <a href="/results" class="btn btn-primary">Check Live Results &rarr;</a>
+                </div>
+            </div>
+        </div>
+    <% } else { %>
+        <form action="/vote" method="POST" id="votingForm">
+            <div class="parties-grid">
+                <% parties.forEach(party => { %>
+                    <label class="party-card" for="party_<%= party.code %>">
+                        <input type="radio" name="party" id="party_<%= party.code %>" value="<%= party.code %>" required>
+                        <div class="party-card-inner" style="border-top: 4px solid <%= party.color %>;">
+                            <div class="party-badge" style="background-color: <%= party.color %>;">
+                                Party <%= party.code %>
+                            </div>
+                            <h3 class="party-name"><%= party.name %></h3>
+                            <p class="party-desc"><%= party.description %></p>
+                            <div class="selection-indicator">
+                                <span class="radio-custom"></span>
+                                <span class="select-text">Select this party</span>
+                            </div>
+                        </div>
+                    </label>
+                <% }); %>
+            </div>
+
+            <div class="ballot-footer">
+                <p class="disclaimer-text">⚠️ <strong>Notice:</strong> Once your vote is submitted, it is irreversible and cannot be changed.</p>
+                <button type="submit" class="btn btn-success btn-lg btn-vote" id="submitBtn">
+                    Submit My Vote
+                </button>
+            </div>
+        </form>
+    <% } %>
+</div>
+
+<script>
+    const form = document.getElementById('votingForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const selected = document.querySelector('input[name="party"]:checked');
+            if (!selected) {
+                e.preventDefault();
+                alert('Please select a party before submitting your vote.');
+                return;
+            }
+            if (!confirm(`Are you sure you want to cast your vote for Party ${selected.value}? This cannot be undone.`)) {
+                e.preventDefault();
+            }
+        });
+    }
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,23 @@
+{
+  "users": [],
+  "parties": [
+    {
+      "code": "A",
+      "name": "Party A",
+      "description": "Committed to innovation, public services, and sustainable progress.",
+      "color": "#3b82f6"
+    },
+    {
+      "code": "B",
+      "name": "Party B",
+      "description": "Dedicated to economic prosperity, governance reform, and community development.",
+      "color": "#10b981"
+    },
+    {
+      "code": "C",
+      "name": "Party C",
+      "description": "Focused on environmental protection, social equity, and educational advancement.",
+      "color": "#f59e0b"
+    }
+  ]
+}

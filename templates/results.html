@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Live Election Results - Online Voting System{% endblock %}
+
+{% block content %}
+<div class="results-container">
+    <div class="results-header">
+        <div>
+            <h1>Election Results & Statistics</h1>
+            <p>Real-time vote counts and breakdown across all parties</p>
+        </div>
+        <div class="total-badge">
+            <span class="total-label">Total Votes Cast</span>
+            <span class="total-count" id="totalVotesDisplay">{{ total_votes }}</span>
+        </div>
+    </div>
+
+    <!-- Visual Chart & Breakdown Section -->
+    <div class="results-layout">
+        <div class="chart-card">
+            <h3>Vote Distribution</h3>
+            <div class="chart-wrapper">
+                <canvas id="resultsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="breakdown-card">
+            <h3>Party Standings</h3>
+            <div class="party-results-list">
+                {% for party in results %}
+                    <div class="result-item">
+                        <div class="result-info">
+                            <span class="result-party-badge" style="background-color: {{ party.color }};">
+                                Party {{ party.code }}
+                            </span>
+                            <span class="result-party-name">{{ party.name }}</span>
+                            <span class="result-party-votes"><strong>{{ party.votes }}</strong> votes ({{ party.percentage }}%)</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: {{ party.percentage }}%; background-color: {{ party.color }};"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="refresh-box">
+                <button id="refreshBtn" class="btn btn-outline btn-sm">🔄 Refresh Live Data</button>
+                <span class="refresh-indicator" id="lastUpdated">Updated just now</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const chartData = {
+        labels: {{ results | map(attribute='name') | list | tojson }},
+        datasets: [{
+            label: 'Votes',
+            data: {{ results | map(attribute='votes') | list | tojson }},
+            backgroundColor: {{ results | map(attribute='color') | list | tojson }},
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            hoverOffset: 6
+        }]
+    };
+
+    const ctx = document.getElementById('resultsChart').getContext('2d');
+    const resultsChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: chartData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: { family: 'Inter', size: 14 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const val = context.raw || 0;
+                            return ` ${context.label}: ${val} votes`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+
+    // Auto-refresh mechanism
+    async function updateResults() {
+        try {
+            const res = await fetch("{{ url_for('api_results') }}");
+            const data = await res.json();
+            
+            document.getElementById('totalVotesDisplay').innerText = data.total_votes;
+            resultsChart.data.labels = data.parties.map(p => p.name);
+            resultsChart.data.datasets[0].data = data.parties.map(p => p.votes);
+            resultsChart.data.datasets[0].backgroundColor = data.parties.map(p => p.color);
+            resultsChart.update();
+
+            document.getElementById('lastUpdated').innerText = 'Updated at ' + new Date().toLocaleTimeString();
+        } catch (err) {
+            console.error('Failed to fetch updated results', err);
+        }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', updateResults);
+    // Poll every 10 seconds
+    setInterval(updateResults, 10000);
+</script>
+{% endblock %}

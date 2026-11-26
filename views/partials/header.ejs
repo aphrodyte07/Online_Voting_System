@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'Online Voting System' %></title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-brand">
+                <span class="brand-icon">🗳️</span>
+                <span class="brand-text">eVote <span class="badge">pnpm / Node.js</span></span>
+            </a>
+            <nav class="nav-links">
+                <a href="/" class="nav-item">Home</a>
+                <a href="/vote" class="nav-item">Vote</a>
+                <a href="/results" class="nav-item">Live Results</a>
+                <% if (currentUser) { %>
+                    <span class="nav-user">👤 <%= currentUser.username %></span>
+                    <a href="/logout" class="btn btn-outline btn-sm">Logout</a>
+                <% } else { %>
+                    <a href="/login" class="btn btn-outline btn-sm">Login</a>
+                    <a href="/register" class="btn btn-primary btn-sm">Register</a>
+                <% } %>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <% if (flash) { %>
+                <div class="flash-messages">
+                    <div class="alert alert-<%= flash.type %>">
+                        <span><%= flash.message %></span>
+                        <button type="button" class="alert-close" onclick="this.parentElement.remove();">&times;</button>
+                    </div>
+                </div>
+            <% } %>
